@@ -1110,6 +1110,7 @@ class WidgetInvoker(Invoker):
         self._click_hid = None
         self._touch_hid = None
         self._draw_hid = None
+        self._draw_widget = None
         self._long_pressed_recognized = False
         self._long_pressed_hid = None
         self._long_pressed_controller = SugarGestures.LongPressController()
@@ -1139,7 +1140,7 @@ class WidgetInvoker(Invoker):
         self._release_hid = \
             self._widget.connect('button-release-event',
                                  self.__button_release_event_cb)
-        self._draw_hid = self._widget.connect_after('draw', self.__drawing_cb)
+        self._connect_draw(self._widget)
 
         self._long_pressed_hid = self._long_pressed_controller.connect(
             'pressed', self.__long_pressed_event_cb, self._widget)
@@ -1149,12 +1150,18 @@ class WidgetInvoker(Invoker):
 
         self.attach(parent)
 
+    def _connect_draw(self, widget):
+        if self._draw_widget is not None and self._draw_hid is not None:
+            self._draw_widget.disconnect(self._draw_hid)
+        self._draw_widget = widget
+        self._draw_hid = widget.connect_after('draw', self.__drawing_cb)
+
     def detach(self):
         Invoker.detach(self)
         self._widget.disconnect(self._enter_hid)
         self._widget.disconnect(self._leave_hid)
         self._widget.disconnect(self._release_hid)
-        self._widget.disconnect(self._draw_hid)
+        self._draw_widget.disconnect(self._draw_hid)
         if self._click_hid:
             self._widget.disconnect(self._click_hid)
         self._widget.disconnect(self._touch_hid)
@@ -1419,6 +1426,7 @@ class ToolInvoker(WidgetInvoker):
         '''
         self._tool = widget
         self.attach_widget(widget, widget.get_child())
+        self._connect_draw(widget)
 
     def _get_alignments(self):
         parent = self._widget.get_parent()
